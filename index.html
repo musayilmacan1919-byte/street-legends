@@ -1,1 +1,45 @@
 
+let enginePower = 120;
+let maxSpeed = 190;
+let handling = 1;
+
+function showGarage(){
+  document.getElementById("mainMenu").style.display="none";
+  document.getElementById("garageMenu").style.display="block";
+  updateGarage();
+}
+
+function closeGarage(){
+  document.getElementById("garageMenu").style.display="none";
+  document.getElementById("mainMenu").style.display="block";
+}
+
+function updateGarage(){
+  document.getElementById("garageMoney").textContent=money;
+  document.getElementById("enginePower").textContent=enginePower;
+  document.getElementById("maxSpeed").textContent=maxSpeed;
+}
+
+function buyUpgrade(type){
+  let cost = {engine:300,turbo:500,tires:200}[type];
+  if(money < cost) return alert("Yeterli paran yok!");
+
+  money -= cost;
+
+  if(type==="engine"){
+    enginePower += 25;
+    maxSpeed += 5;
+  }
+  if(type==="turbo"){
+    enginePower += 35;
+    maxSpeed += 20;
+  }
+  if(type==="tires"){
+    handling += 0.2;
+  }
+
+  document.getElementById("money").textContent=money;
+  updateGarage();
+  alert("Geliştirme satın alındı!");
+}
+
