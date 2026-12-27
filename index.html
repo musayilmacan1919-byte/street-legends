@@ -49,7 +49,7 @@ button.secondary{background:#2c405b;color:#fff}button:active{transform:translate
 const canvas=document.getElementById('game'),ctx=canvas.getContext('2d');
 const W=960,H=540, laneY=[105,185,265,345,425], playerX=190;
 const $=id=>document.getElementById(id);
-let money=0,enginePower=120,maxSpeed=190,handling=1,playerLane=2,speed=0,distance=0,running=false,last=0,traffic=[],spawnClock=0,warning=false,earnedKm=0;
+let money=0,enginePower=150,maxSpeed=220,handling=1,playerLane=2,speed=0,distance=0,running=false,last=0,traffic=[],spawnClock=0,warning=false,earnedKm=0;
 let gas=false,brake=false,roadOffset=0;
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 function show(id){['menu','garage','over'].forEach(x=>$(x).style.display=x===id?'flex':'none')}
@@ -177,14 +177,14 @@ function spawn(){let lane=Math.floor(Math.random()*5);if(traffic.some(t=>t.lane=
 function update(dt){
 if(!running)return;
 let s=dt/16.667;
-if(gas&&!brake)speed=Math.min(maxSpeed,speed+(0.75+enginePower/500)*s);
+if(gas&&!brake)speed=Math.min(maxSpeed,speed+(1.1+enginePower/350)*s);
 else if(brake)speed=Math.max(0,speed-1.8*s);
 else speed=Math.max(0,speed-.65*s);
 roadOffset+=speed*.12*s;
 distance+=(speed/3600)*(dt/1000);
 while(distance-earnedKm>=900){earnedKm+=900;money+=5}
 spawnClock-=dt/1000;if(spawnClock<=0){spawn();spawnClock=2.7+Math.random()*2.0}
-traffic.forEach(t=>{const trafficSpeed=60;const relativeMotion=1.45*((trafficSpeed+speed)/60);t.x-=relativeMotion*s;if(!t.passed&&t.x<playerX){t.passed=true}});
+traffic.forEach(t=>{const trafficSpeed=40;const relativeMotion=1.45*((trafficSpeed-speed)/60);t.x-=relativeMotion*s;if(!t.passed&&t.x<playerX){t.passed=true}});
 traffic=traffic.filter(t=>t.x>-210);
 warning=traffic.some(t=>t.lane===playerLane&&t.x>playerX+65&&t.x<playerX+350);
 for(const t of traffic){if(t.lane===playerLane&&t.x<playerX+145&&t.x>playerX+35){endGame();break}}
