@@ -126,6 +126,43 @@ function drawRoad(){
   rect(0,468,W,72,'#080f1d');
   for(let x=0;x<W;x+=80){rect(x,478,42,4,'#263a56');rect(x+10,489,26,2,'#17263b')}
 }
+function drawDashboard(){
+  // Cockpit-style instrument cluster, fixed to the bottom edge of the screen
+  const panelX=590,panelY=474,panelW=354,panelH=58;
+  ctx.save();
+  ctx.fillStyle='rgba(5,10,20,.94)';
+  ctx.strokeStyle='#71839c';ctx.lineWidth=2;
+  ctx.beginPath();ctx.roundRect(panelX,panelY,panelW,panelH,8);ctx.fill();ctx.stroke();
+
+  // Digital speedometer
+  ctx.fillStyle='#8fa7c6';ctx.font='bold 10px Arial';ctx.fillText('HIZ',panelX+14,panelY+15);
+  ctx.fillStyle='#ffb04a';ctx.font='bold 27px monospace';
+  ctx.fillText(String(Math.round(speed)).padStart(3,'0'),panelX+12,panelY+44);
+  ctx.fillStyle='#d9e5f4';ctx.font='10px Arial';ctx.fillText('km/h',panelX+77,panelY+43);
+
+  // RPM arc and needle
+  const cx=panelX+205,cy=panelY+48,r=34;
+  ctx.lineWidth=5;ctx.strokeStyle='#31435d';
+  ctx.beginPath();ctx.arc(cx,cy,r,Math.PI,Math.PI*2);ctx.stroke();
+  const rpm=Math.round(850+(speed/Math.max(1,maxSpeed))*6150+(gas?350:0));
+  const rpmNorm=clamp(rpm/7000,0,1);
+  ctx.strokeStyle=rpmNorm>.82?'#f05a4b':'#56c9d5';
+  ctx.beginPath();ctx.arc(cx,cy,r,Math.PI,Math.PI+Math.PI*rpmNorm);ctx.stroke();
+  const a=Math.PI+Math.PI*rpmNorm;
+  ctx.strokeStyle='#fff1cf';ctx.lineWidth=2;
+  ctx.beginPath();ctx.moveTo(cx,cy);ctx.lineTo(cx+Math.cos(a)*(r-5),cy+Math.sin(a)*(r-5));ctx.stroke();
+  ctx.fillStyle='#e7eef8';ctx.font='bold 10px Arial';ctx.fillText('RPM',cx-13,panelY+13);
+  ctx.fillStyle='#ffcc75';ctx.font='bold 11px monospace';ctx.fillText(String(rpm),cx-16,panelY+29);
+  ctx.fillStyle='#8295ad';ctx.font='8px Arial';ctx.fillText('0',cx-r-3,panelY+56);ctx.fillText('7',cx+r-2,panelY+56);
+
+  // Automatic display gear estimate
+  const gear=speed<1?'N':String(clamp(Math.floor(speed/32)+1,1,6));
+  ctx.fillStyle='#263d58';ctx.strokeStyle='#8fa7c6';ctx.lineWidth=1;
+  ctx.beginPath();ctx.roundRect(panelX+294,panelY+8,46,42,5);ctx.fill();ctx.stroke();
+  ctx.fillStyle='#9db2cb';ctx.font='9px Arial';ctx.fillText('VİTES',panelX+301,panelY+20);
+  ctx.fillStyle='#fff';ctx.font='bold 23px monospace';ctx.fillText(gear,panelX+309,panelY+43);
+  ctx.restore();
+}
 function draw(){
 drawRoad();
 traffic.forEach(t=>{drawCar(t.x,laneY[t.lane]-26,t.color,true,.82,false)});
@@ -134,6 +171,7 @@ drawCar(playerX,laneY[playerLane]-26,'#e34c32',true,1,true);
 if(warning){rect(playerX+50,laneY[playerLane]-64,38,34,'#ffd34e');ctx.fillStyle='#17120a';ctx.font='bold 28px Arial';ctx.fillText('!',playerX+63,laneY[playerLane]-38)}
 ctx.fillStyle='#dce8f5';ctx.font='bold 15px Arial';ctx.fillText('5 ŞERİTLİ ŞEHİR YOLU',22,28);
 if(!running){ctx.fillStyle='#d0d9e5';ctx.font='14px Arial';ctx.fillText('Gaz ile hızlan • ▲ ▼ ile şerit değiştir',22,510)}
+drawDashboard();
 }
 function spawn(){let lane=Math.floor(Math.random()*5);if(traffic.some(t=>t.lane===lane&&t.x>690))return;const colors=['#3679b8','#b6b9c0','#c39a43','#5d9c73','#8d5da8'];traffic.push({x:1000,lane,color:colors[Math.floor(Math.random()*colors.length)],passed:false})}
 function update(dt){
