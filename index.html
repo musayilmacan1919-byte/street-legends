@@ -74,17 +74,61 @@ else{rect(61,4,42,3,'#a6b6c9')}
 ctx.restore();
 }
 function drawRoad(){
-rect(0,0,W,H,'#101b29');
-// skyline
-for(let i=0;i<18;i++){let x=i*58-(roadOffset*.18%58),h=45+(i*37%95);rect(x,0,42,h,'#172638');rect(x+7,8,5,5,'#e2a64b');rect(x+22,20,5,5,'#e2a64b')}
-rect(0,68,W,395,'#252d37');
-for(let i=0;i<5;i++){let y=laneY[i]-38;rect(0,y,W,2,'#65717e');if(i===4)rect(0,y+78,W,2,'#65717e');for(let x=-80+(roadOffset%130);x<W;x+=130)rect(x,y+38,64,3,'#c2c4b9')}
-rect(0,468,W,72,'#121b29');
-for(let x=0;x<W;x+=80){rect(x,478,42,4,'#34465a')}
+  // Deep blue night sky and distant city glow
+  const sky=ctx.createLinearGradient(0,0,0,250);
+  sky.addColorStop(0,'#050b20');sky.addColorStop(.58,'#142747');sky.addColorStop(1,'#392b55');
+  ctx.fillStyle=sky;ctx.fillRect(0,0,W,H);
+  // Stars
+  for(let i=0;i<72;i++){let x=(i*137+23)%W,y=(i*47+17)%205;rect(x,y,2,2,i%4===0?'#ffd98b':'#b9d9ff')}
+  // Moon and soft halo
+  ctx.fillStyle='rgba(123,174,255,.09)';ctx.beginPath();ctx.arc(805,76,58,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle='#e8edff';ctx.beginPath();ctx.arc(805,76,23,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle='#c7d5ef';ctx.beginPath();ctx.arc(814,69,20,0,Math.PI*2);ctx.fill();
+  // Far skyline
+  for(let i=0;i<22;i++){
+    let x=i*49-(roadOffset*.10%49),h=55+(i*53%110),y=250-h;
+    rect(x,y,42,h,'#101c35');rect(x+4,y+8,34,3,'#273c60');
+    for(let wy=y+17;wy<245;wy+=15)for(let wx=x+8;wx<x+36;wx+=12)
+      if(((Math.floor(wx)+Math.floor(wy)+i)%3)!==0)rect(wx,wy,4,6,(i+Math.floor(wy))%2?'#f6bd65':'#6fc8e8');
+  }
+  // Near neon-lit buildings
+  for(let i=0;i<13;i++){
+    let x=i*82-(roadOffset*.22%82),h=85+(i*41%100),y=260-h;
+    rect(x,y,70,h,'#0a1428');rect(x+5,y+5,60,4,'#293c5d');
+    rect(x+8,y+15,54,2,i%2?'#dc4c87':'#32c8d2');
+    for(let wy=y+27;wy<254;wy+=17)for(let wx=x+10;wx<x+64;wx+=15)
+      if(((wx+wy+i)%4)!==0)rect(wx,wy,6,8,(wx+wy)%3?'#e8ae5c':'#62bfe0');
+  }
+  // Roadside silhouettes, signs and lamps
+  rect(0,258,W,16,'#111a2a');
+  for(let x=-30+(roadOffset*.35%230);x<W+60;x+=230){
+    rect(x,160,5,105,'#27374d');rect(x-12,157,29,5,'#9aacc3');
+    rect(x+3,160,3,9,'#f7d58b');
+    rect(x+5,166,2,97,'#46536b');
+  }
+  // Five-lane asphalt with subtle wet-night reflections
+  const road=ctx.createLinearGradient(0,270,0,470);
+  road.addColorStop(0,'#252d40');road.addColorStop(.5,'#171e2d');road.addColorStop(1,'#101725');
+  ctx.fillStyle=road;ctx.fillRect(0,270,W,198);
+  rect(0,270,W,2,'#74839a');rect(0,467,W,3,'#65758d');
+  for(let i=0;i<5;i++){
+    const y=laneY[i]-38;
+    if(i<4){rect(0,y+78,W,2,'#53647d');}
+    for(let x=-100+(roadOffset%150);x<W;x+=150){
+      rect(x,y+39,76,3,'#d6d6c8');
+      rect(x+12,y+43,44,1,'#5e718b');
+    }
+  }
+  // Glowing reflections and roadside curb
+  for(let x=-40+(roadOffset*.7%190);x<W;x+=190){
+    rect(x,454,74,2,'#267d9c');rect(x+22,458,38,2,'#8d477f');
+  }
+  rect(0,468,W,72,'#080f1d');
+  for(let x=0;x<W;x+=80){rect(x,478,42,4,'#263a56');rect(x+10,489,26,2,'#17263b')}
 }
 function draw(){
 drawRoad();
-traffic.forEach(t=>{drawCar(t.x,laneY[t.lane]-26,t.color,false,.82,false)});
+traffic.forEach(t=>{drawCar(t.x,laneY[t.lane]-26,t.color,true,.82,false)});
 drawCar(playerX,laneY[playerLane]-26,'#e34c32',true,1,true);
 // warning overlay above player
 if(warning){rect(playerX+50,laneY[playerLane]-64,38,34,'#ffd34e');ctx.fillStyle='#17120a';ctx.font='bold 28px Arial';ctx.fillText('!',playerX+63,laneY[playerLane]-38)}
@@ -102,7 +146,7 @@ roadOffset+=speed*.12*s;
 distance+=(speed/3600)*(dt/1000);
 while(distance-earnedKm>=900){earnedKm+=900;money+=5}
 spawnClock-=dt/1000;if(spawnClock<=0){spawn();spawnClock=2.7+Math.random()*2.0}
-traffic.forEach(t=>{t.x-=1.45*s;if(!t.passed&&t.x<playerX){t.passed=true}});
+traffic.forEach(t=>{const trafficSpeed=60;const relativeMotion=1.45*((trafficSpeed+speed)/60);t.x-=relativeMotion*s;if(!t.passed&&t.x<playerX){t.passed=true}});
 traffic=traffic.filter(t=>t.x>-210);
 warning=traffic.some(t=>t.lane===playerLane&&t.x>playerX+65&&t.x<playerX+350);
 for(const t of traffic){if(t.lane===playerLane&&t.x<playerX+145&&t.x>playerX+35){endGame();break}}
