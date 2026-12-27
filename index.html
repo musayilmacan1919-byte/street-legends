@@ -1,45 +1,124 @@
-
-let enginePower = 120;
-let maxSpeed = 190;
-let handling = 1;
-
-function showGarage(){
-  document.getElementById("mainMenu").style.display="none";
-  document.getElementById("garageMenu").style.display="block";
-  updateGarage();
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#080d18">
+<title>Street Legends</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;background:#080d18;color:#f4f7ff;font-family:Arial,sans-serif;overflow:hidden}
+#app{height:100dvh;display:flex;flex-direction:column;background:linear-gradient(#111b2c,#080d18)}
+header{display:flex;justify-content:space-between;align-items:center;padding:9px 14px;background:#101a2b;border-bottom:2px solid #26364f}
+.logo{font-weight:900;letter-spacing:2px;color:#ff9d36}.stats{display:flex;gap:12px;font-size:12px;color:#dce7f8}.stats b{color:#fff}
+main{position:relative;flex:1;min-height:0;display:flex;align-items:center;justify-content:center;padding:8px}
+canvas{display:block;width:100%;height:100%;max-height:100%;object-fit:contain;background:#111827;border:2px solid #34445c;image-rendering:pixelated;touch-action:none}
+.panel{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:#050914d9;padding:16px}
+.card{width:min(420px,94%);max-height:95%;overflow:auto;background:#121e31;border:2px solid #344964;border-radius:12px;padding:18px;text-align:center;box-shadow:0 12px 45px #0009}
+h1{margin:0 0 8px;color:#ff9d36;font-size:26px;letter-spacing:2px}h2{margin:4px 0 12px}p{color:#b9c8dc;font-size:13px;line-height:1.5}
+button{border:0;border-radius:8px;background:#ff9635;color:#17120d;font-weight:900;padding:12px 16px;margin:5px;min-width:105px;font-size:14px;touch-action:manipulation}
+button.secondary{background:#2c405b;color:#fff}button:active{transform:translateY(1px);filter:brightness(1.15)}
+.upgrade{display:flex;justify-content:space-between;align-items:center;gap:8px;background:#1b2b42;padding:8px;border-radius:8px;margin:7px 0;text-align:left;font-size:13px}
+.upgrade button{min-width:80px;padding:9px;margin:0}
+#controls{display:flex;justify-content:space-between;align-items:center;padding:7px 12px 12px;gap:8px;background:#0c1422}
+.pad{display:flex;gap:7px}.control{min-width:65px;padding:13px 10px;background:#263b56;color:white;border:1px solid #4a6688}
+#gas{background:#e87927;color:#160e08;min-width:90px}#brake{background:#a83c42;color:white;min-width:75px}
+.small{font-size:11px;color:#91a4be}
+@media(orientation:portrait){header{padding:5px 8px}.stats{gap:6px;font-size:10px}#controls{padding:5px;gap:3px}.control{min-width:49px;padding:12px 5px;font-size:11px}#gas{min-width:62px}#brake{min-width:55px}.card{padding:12px}}
+</style>
+</head>
+<body>
+<div id="app">
+<header><div class="logo">STREET LEGENDS</div><div class="stats"><span>HIZ <b id="speedText">0</b></span><span>PARA <b id="moneyText">0</b> TL</span><span>MESAFE <b id="distanceText">0</b> km</span></div></header>
+<main>
+<canvas id="game" width="960" height="540"></canvas>
+<section class="panel" id="menu"><div class="card"><h1>STREET LEGENDS</h1><p>Yüksek detaylı 2D piksel sokak yarışı</p><button id="startBtn">YARIŞA BAŞLA</button><button class="secondary" id="garageBtn">GARAJ / GELİŞTİR</button><p class="small">5 şerit • Trafik uyarısı • Çarpışma sistemi</p></div></section>
+<section class="panel" id="garage" style="display:none"><div class="card"><h2>GARAJ</h2><p>Bakiye: <b id="garageMoney">0</b> TL</p><p>Motor gücü: <b id="engineValue">120</b> • Azami hız: <b id="maxValue">190</b> • Yol tutuş: <b id="handlingValue">1.0</b></p>
+<div class="upgrade"><span>Motor +25 güç / +5 hız<br><b>300 TL</b></span><button data-up="engine">GELİŞTİR</button></div>
+<div class="upgrade"><span>Turbo +35 güç / +20 hız<br><b>500 TL</b></span><button data-up="turbo">SATIN AL</button></div>
+<div class="upgrade"><span>Lastik + yol tutuş<br><b>200 TL</b></span><button data-up="tires">SATIN AL</button></div>
+<button class="secondary" id="backBtn">MENÜYE DÖN</button></div></section>
+<section class="panel" id="over" style="display:none"><div class="card"><h2>YARIŞ BİTTİ</h2><p id="resultText">Kaza yaptın.</p><button id="retryBtn">TEKRAR DENE</button><button class="secondary" id="overMenuBtn">ANA MENÜ</button></div></section>
+</main>
+<div id="controls">
+<div class="pad"><button class="control" id="up">▲ ŞERİT</button><button class="control" id="down">▼ ŞERİT</button></div>
+<div class="pad"><button id="brake">FREN</button><button id="gas">GAZ</button></div>
+</div>
+</div>
+<script>
+(function(){
+const canvas=document.getElementById('game'),ctx=canvas.getContext('2d');
+const W=960,H=540, laneY=[105,185,265,345,425], playerX=190;
+const $=id=>document.getElementById(id);
+let money=0,enginePower=120,maxSpeed=190,handling=1,playerLane=2,speed=0,distance=0,running=false,last=0,traffic=[],spawnClock=0,warning=false,earnedKm=0;
+let gas=false,brake=false,roadOffset=0;
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+function show(id){['menu','garage','over'].forEach(x=>$(x).style.display=x===id?'flex':'none')}
+function hud(){$('speedText').textContent=Math.round(speed);$('moneyText').textContent=money;$('distanceText').textContent=Math.floor(distance)}
+function garage(){ $('garageMoney').textContent=money;$('engineValue').textContent=enginePower;$('maxValue').textContent=maxSpeed;$('handlingValue').textContent=handling.toFixed(1);show('garage')}
+function start(){traffic=[];spawnClock=1.5;speed=0;distance=0;playerLane=2;gas=false;brake=false;running=true;last=0;show('none');hud()}
+function endGame(){running=false;gas=false;brake=false;$('resultText').textContent='Mesafe: '+distance.toFixed(1)+' km • Kazanılan toplam para: '+money+' TL';show('over')}
+function buy(type){let costs={engine:300,turbo:500,tires:200},cost=costs[type];if(money<cost){alert('Yeterli paran yok!');return}money-=cost;if(type==='engine'){enginePower+=25;maxSpeed+=5}else if(type==='turbo'){enginePower+=35;maxSpeed+=20}else handling=Math.min(2,handling+.2);garage();hud()}
+function rect(x,y,w,h,c){ctx.fillStyle=c;ctx.fillRect(Math.round(x),Math.round(y),Math.round(w),Math.round(h))}
+function drawCar(x,y,color,faceRight,scale,player){
+ctx.save();ctx.translate(x,y);ctx.scale(scale,scale);if(!faceRight){ctx.translate(170,0);ctx.scale(-1,1)}
+// shadow
+rect(8,49,154,8,'#070a10');rect(24,54,122,3,'#020407');
+// wheels
+for(const wx of [30,126]){rect(wx-2,39,27,20,'#080b10');rect(wx+3,42,16,15,'#aab4bd');rect(wx+7,45,8,9,'#303b49');rect(wx+10,47,3,4,'#d8e0e8')}
+// body and cabin
+rect(5,29,160,19,color);rect(17,24,132,10,color);rect(43,10,82,19,color);rect(53,7,62,5,'#b9d4e5');rect(48,14,34,12,'#243d54');rect(86,14,29,12,'#243d54');
+rect(8,42,153,5,player?'#f4b35b':'#b8c1cb');rect(20,31,18,6,'#e6e7d9');rect(145,31,13,7,faceRight?'#d84235':'#fff0b0');
+rect(63,29,34,3,'#121a27');rect(75,33,24,5,'#172130');
+if(player){rect(54,4,44,3,'#ffbf54');rect(111,22,22,4,'#111827');rect(15,19,18,3,'#ffb13b')}
+else{rect(61,4,42,3,'#a6b6c9')}
+ctx.restore();
 }
-
-function closeGarage(){
-  document.getElementById("garageMenu").style.display="none";
-  document.getElementById("mainMenu").style.display="block";
+function drawRoad(){
+rect(0,0,W,H,'#101b29');
+// skyline
+for(let i=0;i<18;i++){let x=i*58-(roadOffset*.18%58),h=45+(i*37%95);rect(x,0,42,h,'#172638');rect(x+7,8,5,5,'#e2a64b');rect(x+22,20,5,5,'#e2a64b')}
+rect(0,68,W,395,'#252d37');
+for(let i=0;i<5;i++){let y=laneY[i]-38;rect(0,y,W,2,'#65717e');if(i===4)rect(0,y+78,W,2,'#65717e');for(let x=-80+(roadOffset%130);x<W;x+=130)rect(x,y+38,64,3,'#c2c4b9')}
+rect(0,468,W,72,'#121b29');
+for(let x=0;x<W;x+=80){rect(x,478,42,4,'#34465a')}
 }
-
-function updateGarage(){
-  document.getElementById("garageMoney").textContent=money;
-  document.getElementById("enginePower").textContent=enginePower;
-  document.getElementById("maxSpeed").textContent=maxSpeed;
+function draw(){
+drawRoad();
+traffic.forEach(t=>{drawCar(t.x,laneY[t.lane]-26,t.color,false,.82,false)});
+drawCar(playerX,laneY[playerLane]-26,'#e34c32',true,1,true);
+// warning overlay above player
+if(warning){rect(playerX+50,laneY[playerLane]-64,38,34,'#ffd34e');ctx.fillStyle='#17120a';ctx.font='bold 28px Arial';ctx.fillText('!',playerX+63,laneY[playerLane]-38)}
+ctx.fillStyle='#dce8f5';ctx.font='bold 15px Arial';ctx.fillText('5 ŞERİTLİ ŞEHİR YOLU',22,28);
+if(!running){ctx.fillStyle='#d0d9e5';ctx.font='14px Arial';ctx.fillText('Gaz ile hızlan • ▲ ▼ ile şerit değiştir',22,510)}
 }
-
-function buyUpgrade(type){
-  let cost = {engine:300,turbo:500,tires:200}[type];
-  if(money < cost) return alert("Yeterli paran yok!");
-
-  money -= cost;
-
-  if(type==="engine"){
-    enginePower += 25;
-    maxSpeed += 5;
-  }
-  if(type==="turbo"){
-    enginePower += 35;
-    maxSpeed += 20;
-  }
-  if(type==="tires"){
-    handling += 0.2;
-  }
-
-  document.getElementById("money").textContent=money;
-  updateGarage();
-  alert("Geliştirme satın alındı!");
+function spawn(){let lane=Math.floor(Math.random()*5);if(traffic.some(t=>t.lane===lane&&t.x>690))return;const colors=['#3679b8','#b6b9c0','#c39a43','#5d9c73','#8d5da8'];traffic.push({x:1000,lane,color:colors[Math.floor(Math.random()*colors.length)],passed:false})}
+function update(dt){
+if(!running)return;
+let s=dt/16.667;
+if(gas&&!brake)speed=Math.min(maxSpeed,speed+(0.75+enginePower/500)*s);
+else if(brake)speed=Math.max(0,speed-1.8*s);
+else speed=Math.max(0,speed-.65*s);
+roadOffset+=speed*.12*s;
+distance+=(speed/3600)*(dt/1000);
+while(distance-earnedKm>=900){earnedKm+=900;money+=5}
+spawnClock-=dt/1000;if(spawnClock<=0){spawn();spawnClock=2.7+Math.random()*2.0}
+traffic.forEach(t=>{t.x-=1.45*s;if(!t.passed&&t.x<playerX){t.passed=true}});
+traffic=traffic.filter(t=>t.x>-210);
+warning=traffic.some(t=>t.lane===playerLane&&t.x>playerX+65&&t.x<playerX+350);
+for(const t of traffic){if(t.lane===playerLane&&t.x<playerX+145&&t.x>playerX+35){endGame();break}}
+hud();
 }
-
+function frame(ts){if(!last)last=ts;let dt=Math.min(40,ts-last);last=ts;update(dt);draw();requestAnimationFrame(frame)}
+function changeLane(d){if(running)playerLane=clamp(playerLane+d,0,4)}
+$('startBtn').onclick=start;$('retryBtn').onclick=start;$('garageBtn').onclick=garage;$('backBtn').onclick=()=>show('menu');$('overMenuBtn').onclick=()=>show('menu');
+document.querySelectorAll('[data-up]').forEach(b=>b.onclick=()=>buy(b.dataset.up));
+$('up').onpointerdown=()=>changeLane(-1);$('down').onpointerdown=()=>changeLane(1);
+function hold(id,on,off){let el=$(id);el.addEventListener('pointerdown',e=>{e.preventDefault();on()});['pointerup','pointercancel','pointerleave'].forEach(ev=>el.addEventListener(ev,e=>{e.preventDefault();off()}))}
+hold('gas',()=>gas=true,()=>gas=false);hold('brake',()=>brake=true,()=>brake=false);
+window.addEventListener('keydown',e=>{if(e.key==='ArrowUp'||e.key==='w')changeLane(-1);if(e.key==='ArrowDown'||e.key==='s')changeLane(1);if(e.key==='ArrowRight'||e.key===' ')gas=true;if(e.key==='ArrowLeft')brake=true});
+window.addEventListener('keyup',e=>{if(e.key==='ArrowRight'||e.key===' ')gas=false;if(e.key==='ArrowLeft')brake=false});
+show('menu');hud();requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
